@@ -6,7 +6,7 @@ What we know, and where it comes from. Everything about the FM-1 here is from co
 - User manual PDF, hosted by M-VAVE: https://manualf.oss-cn-hongkong.aliyuncs.com/manual/MIDI-KEYBOARD/FM-1-manual.pdf . In the review for this note the PDF text could not be extracted, so we have NOT confirmed what it says about MIDI.
 - Firmware download page: https://www.m-vave.com/product?id=fm-1 (not opened in the review).
 - Press reports (matrixsynth.com, July 2026, V15 firmware) say V15 added a "FM-1 MIDI CC Control Parameter Guide". We could not find or read that guide. Source: secondhand report only, UNVERIFIED.
-- No CC, NRPN or SysEx value from M-VAVE is recorded in this repo. Any value added later needs a tag: "official: <document and page>" or "owner capture". Nothing here is tested on hardware.
+- The official MIDI reference ("FM-1 MIDI EN.docx") and the V16 release notes were read on 2026-11-23; see MIDI-IMPLEMENTATION.md. The manual PDF host (manualf.oss-cn-hongkong.aliyuncs.com) was not reachable. Nothing is tested on hardware.
 
 ## Confirmed (community sources)
 - Firmware updates run only over USB MIDI SysEx. No DFU mode, no debug port, no recovery button.

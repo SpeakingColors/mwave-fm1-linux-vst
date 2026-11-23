@@ -2,9 +2,9 @@
 
 Device: M-VAVE (Cuvave) FM-1, a pocket DX7-style FM synthesizer (JieLi AC791N). The repo name says "mwave"; the device is the M-VAVE FM-1, not a Waldorf microWave.
 
-Read this first: **the official M-VAVE MIDI control reference was not available to us.** The awesome-fm-1 list links an official file "FM-1 MIDI EN.docx" (hosted on yms-file-store.oss-cn-hongkong.aliyuncs.com, `software/releaseNote/firmware/`) and says it holds the CC map with effects on their own MIDI channel. Our network blocked that host on 2026-11-16, so we could not read it. **No CC, NRPN or program-change number is written here.** When someone downloads that file from m-vave.com/download (or the link above) and checks it, this document is where its table goes, with the file name, version and page.
+Read this first: the official M-VAVE MIDI reference was read on 2026-11-23: "FM-1 MIDI EN.docx" and "FM-1 MIDI CN.docx" (same content; M-VAVE download page, `software/releaseNote/firmware/` on yms-file-store.oss-cn-hongkong.aliyuncs.com) and the firmware release notes "FM-1.txt" (V16, dated 2026-10-20, Chinese). **The two documents disagree about FX control numbers.** The MIDI docx lists FX on CC 0 to 23; the V16 notes say that mapping is disabled from firmware 016 and FX uses CC 70 to 93. The MIDI docx carries no version or date, so treat its FX table as the older (before V16) layout. Check which firmware the unit runs before relying on either. Status of everything in the official sections below: `documented`, `untested` on the owner's unit.
 
-Status column meaning: `documented` = stated in a manufacturer document (none yet), `community` = stated in a community reverse-engineering document we read, not captured by us, `captured` = from the owner's device (none yet), `untested` = nothing confirms it on the owner's unit. Nothing in this file is hardware verified.
+Status column meaning: `documented` = stated in a manufacturer document, `community` = stated in a community reverse-engineering document we read, not captured by us, `captured` = from the owner's device (none yet), `untested` = nothing confirms it on the owner's unit. Nothing in this file is hardware verified.
 
 ## Sources read (2026-11-16)
 | Short name | Document | Kind |
@@ -44,8 +44,45 @@ Not opened: the manuals.plus and device.report copies of the user manual, and th
 
 The aroum RE document says the device answers only to parameter id `0x40` on the identify query; other ids give no reply. The "syscmd" commands 17 to 48 in AL-255 OTA are normal-mode device control; that document warns that guessed requests (especially 33 to 36 and 48) must not be sent to the only recoverable device. We do not send them.
 
-## CC, NRPN, program change
-Nothing verified. Community pages exist (SynthHub charts for stock V15 and custom firmwares, the Felucca emulator mapping CC 20 to 27 to panel knobs) but they are firmware specific, one is marked unchecked by its own author, and we have not read the official table. Left unmapped on purpose.
+## Official MIDI messages (documented; untested on the owner's unit)
+Source: "FM-1 MIDI EN.docx" (no version number or date printed). Channels: the note channel (`midich`) defaults to All (omni); the FX channel (`effectch`) defaults to MIDI channel 2; real-time messages have no channel.
+
+| Message | Byte | Data | Response |
+|---|---|---|---|
+| Note On | 9n | note, velocity 1 to 127 | sounds (velocity 0 = note off) |
+| Note Off | 8n | note | key release |
+| Program Change | Cn | 0 to 127 | voice 001 to 128 |
+| Pitch Bend | En | 14-bit | pitch bend |
+| Channel Aftertouch | Dn | 0 to 127 | channel aftertouch |
+| Mod Wheel | Bn, CC 1 | | modulation (not on the FX channel, see below) |
+| Sustain | Bn, CC 64 | | sustain, released on off |
+| Clock / Start / Continue / Stop | F8 / FA / FB / FC | | follows external BPM; Start from step 0; Continue acts like Start (no resume); Stop |
+
+Warning printed in the document: CC 1 sent on the FX channel (default channel 2) acts as an FX parameter (Filter Type), not as mod wheel. Send it on another channel. Pitch bend works on any channel.
+
+### FX control numbers, MIDI docx layout (older firmware, CC 0 to 23, on the FX channel)
+Switch values: 0 = off, 1 or more = on.
+
+| CC | Effect | Parameter | Range |
+|---|---|---|---|
+| 0 / 1 / 2 / 3 | Filter | Switch / Type (0 LPF, 1 BPF, 2 HPF) / Cutoff / Q | on-off / 0 to 2 / 0 to 107 / 0 to 10 |
+| 4 / 5 / 6 / 7 | Reverb | Switch / Type (0 Room, 1 Hall, 2 Plate) / Decay / Mix | on-off / 0 to 2 / 0 to 100 / 0 to 100 |
+| 8 / 9 / 10 / 11 | Delay | Switch / Decay / Rate / Mix | on-off / 0 to 100 each |
+| 12 / 13 / 14 / 15 | Distortion | Switch / Gain / Tone / Level | on-off / 0 to 100 each |
+| 16 / 17 / 18 / 19 | Chorus | Switch / Freq / Depth / Mix | on-off / 0 to 100 each |
+| 20 / 21 / 22 / 23 | Phaser | Switch / Freq / Depth / Mix | on-off / 0 to 100 each |
+
+### Firmware V16 changes (release notes dated 2026-10-20, Chinese text)
+- FX external MIDI control now uses consecutive CC 70 to 93, only on the channel set as Effect Ch: Filter 70 to 73, Reverb 74 to 77, Delay 78 to 81, Distortion 82 to 85, Chorus 86 to 89, Phaser 90 to 93. Each group covers that effect's switch and parameters. **The notes do not say which CC in a group is which parameter, so no per-CC assignment is written here.**
+- The old FX mapping on CC 0 to 23 is disabled. CC 1, 2 and 4 stay voice modulation, CC 7 is master volume, CC 11 is expression (0 to 127, per voice on a matching channel); CC 121 restores that voice's expression to 127 (it does not do a full controller reset).
+- Other documented MIDI changes in V16: arpeggiator accepts external MIDI notes; CC 7 and CC 11 routing was fixed when the instrument channel and Effect Ch overlap.
+
+### SysEx single-parameter write (documented, untested, not sent by this repo)
+`F0 43 10 pp qq vv F7`: parameter number = pp x 128 + qq (0 to 155), value vv. The document gives no parameter list for it, so no parameter numbers are assigned here.
+
+## NRPN and other community notes
+No NRPN is documented. Community pages (SynthHub charts for stock V15 and custom firmwares, the Felucca emulator mapping CC 20 to 27 to panel knobs) are firmware specific and are not used.
+
 
 ## What the updater in this repo does with this
 - `tools/gear_updater/fm1_frames.py` decodes frames that were *received* (7-bit unpack, length rule, checksum). It has no request builder and the tool has no send path.
